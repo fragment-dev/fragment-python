@@ -7,7 +7,7 @@ jobs:
   # Typecheck and the offline tests. Needs no credentials, so this still runs on
   # forks, where the integration job has no secrets and every test errors.
   unit-tests:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
 
@@ -32,7 +32,7 @@ jobs:
         run: make unit
 
   integration-tests:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
 
@@ -64,7 +64,7 @@ jobs:
   # from what is committed. Needs no credentials -- codegen only downloads the
   # public GraphQL schema -- so it is a separate job and still runs on forks.
   snapshots:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
 
