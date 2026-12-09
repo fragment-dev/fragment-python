@@ -142,9 +142,9 @@ query getSchemaName($key: SafeString!) {
   }
 }
 ```
-2. Run `fragment-python-client-codegen` to generate the GraphQL SDK client. It needs the `codegen` extra, which is not needed at runtime. Running it in its own environment, as below, keeps the generator's dependencies (including `httpx`) out of your project. With `pip`, install `'fragment-python[codegen]'` in a separate virtualenv. GraphQL named queries are converted to snake_case to conform to Python's code conventions. Optionally, pass the `--sync` flag to generate a synchronous client instead of the default async GraphQL client.
+2. Run `fragment-python-client-codegen` to generate the GraphQL SDK client. It needs the `codegen` extra: `pip install 'fragment-python[codegen]'`. GraphQL named queries are converted to snake_case to conform to Python's code conventions. Optionally, pass the `--sync` flag to generate a synchronous client instead of the default async GraphQL client.
 ```bash
-uvx --from 'fragment-python[codegen]' fragment-python-client-codegen \
+fragment-python-client-codegen \
   --input-dir libs/fragment/queries/ \
   --target-package-name=custom_queries_package \
   --output-dir=libs/fragment
