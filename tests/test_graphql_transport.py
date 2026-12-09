@@ -154,8 +154,14 @@ def test_an_http_error_raises_with_the_status_and_response() -> None:
         httpx2.Response(200, text="<html>"),
         httpx2.Response(200, json=["data"]),
         httpx2.Response(200, json={"unexpected": True}),
+        httpx2.Response(200, json={"errors": []}),
     ],
-    ids=["not JSON", "not an object", "neither data nor errors"],
+    ids=[
+        "not JSON",
+        "not an object",
+        "neither data nor errors",
+        "empty errors and no data",
+    ],
 )
 def test_a_malformed_body_raises_invalid_response(response: httpx2.Response) -> None:
     client = sync_client(lambda _: response)

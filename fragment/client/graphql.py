@@ -54,5 +54,7 @@ def decode_response(response: httpx2.Response) -> Dict[str, Any]:
         raise GraphQLClientGraphQLMultiError.from_errors_dicts(
             errors_dicts=body["errors"], data=body.get("data")
         )
+    if "data" not in body:
+        raise GraphQLClientInvalidResponseError(response=response)
     data: Dict[str, Any] = body["data"]
     return data

@@ -9,10 +9,10 @@ import httpx2
 try:
     import click
     from ariadne_codegen.main import client as generate_graphql_client
-except ImportError:
+except ImportError as error:
     sys.exit(
         "fragment-python-client-codegen needs the codegen extra: "
-        "pip install 'fragment-python[codegen]'"
+        f"pip install 'fragment-python[codegen]' ({error})"
     )
 
 from fragment.codegen.helpers import get_codegen_config, get_standard_queries
