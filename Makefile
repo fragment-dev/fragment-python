@@ -11,7 +11,7 @@ SNAPSHOT_PACKAGE := sdk
 SNAPSHOT_SCHEMA := tests/snapshots/schema.graphql
 
 install:
-	poetry install --with dev
+	poetry install --with dev --extras codegen
 
 lint: sort_order style typecheck
 
@@ -70,7 +70,7 @@ check-snapshots: snapshots
 # Repin the snapshot schema to the current API. Run deliberately; the diff shows
 # what changed upstream.
 refresh-snapshot-schema:
-	poetry run python -c "import httpx; from fragment.codegen.main import GRAPHQL_SCHEMA_API_URL as u; open('$(SNAPSHOT_SCHEMA)','w').write(httpx.get(u).text)"
+	poetry run python -c "import httpx2; from fragment.codegen.main import GRAPHQL_SCHEMA_API_URL as u; open('$(SNAPSHOT_SCHEMA)','w').write(httpx2.get(u).text)"
 	$(MAKE) snapshots
 
 build: install

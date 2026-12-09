@@ -13,13 +13,17 @@ readme = "README.md"
 packages = [{include = "fragment"}]
 
 [tool.poetry.dependencies]
-python = "^3.10"
-ariadne-codegen = "^0.17.2"
-requests-oauth2client = "^1.6.0"
+python = "^3.11"
 pydantic = "^2.8.0"
-httpx = "^0.28.1"
-graphql-core = "^3.2.3"
-click = "^8.1.7"
+httpx2 = "^2.18.1"
+# Only `fragment-python-client-codegen` needs these. They stay out of the
+# default install because ariadne-codegen depends on httpx.
+ariadne-codegen = { version = "^0.17.2", optional = true }
+graphql-core = { version = "^3.2.3", optional = true }
+click = { version = "^8.1.7", optional = true }
+
+[tool.poetry.extras]
+codegen = ["ariadne-codegen", "graphql-core", "click"]
 
 [tool.poetry.group.dev.dependencies]
 pylint = "^3.2.6"

@@ -4,14 +4,21 @@ import sys
 import tempfile
 from typing import Iterator
 
-import click
-import httpx
-from ariadne_codegen.main import client as generate_graphql_client
+import httpx2
+
+try:
+    import click
+    from ariadne_codegen.main import client as generate_graphql_client
+except ImportError:
+    sys.exit(
+        "fragment-python-client-codegen needs the codegen extra: "
+        "pip install 'fragment-python[codegen]'"
+    )
 
 from fragment.codegen.helpers import get_codegen_config, get_standard_queries
 from fragment.logger import console_log
 
-logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpx2").setLevel(logging.WARNING)
 
 
 GRAPHQL_SCHEMA_API_URL = "https://api.us-west-2.fragment.dev/schema.graphql"
@@ -32,8 +39,8 @@ def resolved_schema_path(schema_path: str | None) -> Iterator[str]:
 
     console_log.info(f"Downloading the GraphQL schema from {GRAPHQL_SCHEMA_API_URL}")
     try:
-        response = httpx.get(GRAPHQL_SCHEMA_API_URL)
-    except httpx.RequestError as error:
+        response = httpx2.get(GRAPHQL_SCHEMA_API_URL)
+    except httpx2.RequestError as error:
         console_log.error(f"An error occurred while downloading the schema: {error}")
         sys.exit(1)
     with tempfile.NamedTemporaryFile(mode="w", suffix=".graphql") as schema_file:
