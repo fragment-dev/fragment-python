@@ -40,8 +40,7 @@ of the SDK now depends only on `httpx2` and `pydantic`.
 6. Check that your runtime has a system certificate store. `httpx2` verifies
    TLS against the operating system's trust store, where `httpx` used the
    bundled `certifi` file. A minimal container image with no CA certificates
-   will fail every request until you install them or pass your own
-   `http_client` with `verify` set.
+   will fail every request until you install them.
 
 ### Changed
 
