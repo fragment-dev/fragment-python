@@ -1,4 +1,4 @@
-FROM python:3.10.14-slim-bullseye
+FROM python:3.11-slim-bookworm
 
 RUN apt-get update -y && apt-get install -y make
 
@@ -8,4 +8,4 @@ RUN mkdir -p /tmp/app
 COPY . /tmp/app
 WORKDIR /tmp/app
 
-RUN poetry install --with dev
+RUN poetry install --with dev --extras codegen

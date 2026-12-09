@@ -18,6 +18,8 @@ Using `poetry`:
 poetry add fragment-python
 ```
 
+Requires Python 3.11 or later. The SDK makes its HTTP requests with [`httpx2`](https://pypi.org/project/httpx2/). To use your own HTTP client, pass an `httpx2.AsyncClient` (or `httpx2.Client` for the sync SDK) as `http_client`.
+
 ## Usage
 
 Get started by instantiating a `Client` from `fragment.sdk.client`. You can generate credentials using the Fragment [dashboard](https://dashboard.fragment.dev/go/s/api-clients)
@@ -140,7 +142,7 @@ query getSchemaName($key: SafeString!) {
   }
 }
 ```
-2. Run `fragment-python-client-codegen` to generate the GraphQL SDK client. GraphQL named queries are converted to snake_case to conform to Python's code conventions. Optionally, pass the `--sync` flag to generate a synchronous client instead of the default async GraphQL client.
+2. Run `fragment-python-client-codegen` to generate the GraphQL SDK client. It needs the `codegen` extra: `pip install 'fragment-python[codegen]'`. GraphQL named queries are converted to snake_case to conform to Python's code conventions. Optionally, pass the `--sync` flag to generate a synchronous client instead of the default async GraphQL client.
 ```bash
 fragment-python-client-codegen \
   --input-dir libs/fragment/queries/ \

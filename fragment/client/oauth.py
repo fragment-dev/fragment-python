@@ -1,7 +1,7 @@
 """OAuth2 client-credentials token request against the Fragment auth endpoint.
 
 The SDK needs exactly one OAuth2 call: exchange a client ID and secret for an
-access token. That is a single form POST, so it is made with httpx directly
+access token. That is a single form POST, so it is made with httpx2 directly
 rather than through an OAuth library, whose much larger surface (JOSE, OIDC,
 server-side grants) customers would otherwise inherit, along with its
 advisories.
@@ -13,7 +13,7 @@ HTTP Basic client authentication (`client_secret_basic`) and a form body of
 
 from typing import Any, Dict
 
-import httpx
+import httpx2
 
 from fragment.exceptions import TokenRequestException
 
@@ -28,12 +28,12 @@ def _token_request_kwargs(
 ) -> Dict[str, Any]:
     return dict(
         data={"grant_type": "client_credentials", "scope": scope},
-        auth=httpx.BasicAuth(client_id, client_secret),
+        auth=httpx2.BasicAuth(client_id, client_secret),
         headers=_HEADERS,
     )
 
 
-def _parse_token_response(response: httpx.Response) -> Dict[str, Any]:
+def _parse_token_response(response: httpx2.Response) -> Dict[str, Any]:
     if response.status_code >= 500:
         response.raise_for_status()
     try:
@@ -58,7 +58,7 @@ def _parse_token_response(response: httpx.Response) -> Dict[str, Any]:
 def fetch_token(
     auth_url: str, client_id: str, client_secret: str, scope: str
 ) -> Dict[str, Any]:
-    with httpx.Client() as client:
+    with httpx2.Client() as client:
         response = client.post(
             auth_url, **_token_request_kwargs(client_id, client_secret, scope)
         )
@@ -68,7 +68,7 @@ def fetch_token(
 async def fetch_token_async(
     auth_url: str, client_id: str, client_secret: str, scope: str
 ) -> Dict[str, Any]:
-    async with httpx.AsyncClient() as client:
+    async with httpx2.AsyncClient() as client:
         response = await client.post(
             auth_url, **_token_request_kwargs(client_id, client_secret, scope)
         )

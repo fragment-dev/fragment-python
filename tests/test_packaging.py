@@ -13,8 +13,10 @@ import shutil
 import subprocess
 import zipfile
 from pathlib import Path
+from typing import List
 
 import pytest
+from packaging.requirements import Requirement
 
 REPO_ROOT = Path(__file__).parent.parent
 MARKER = "fragment/py.typed"
@@ -55,14 +57,30 @@ def test_the_wheel_ships_both_sdks(wheel: Path) -> None:
     assert "fragment/sync_sdk/typed_entries.py" in names
 
 
-def test_the_wheel_does_not_depend_on_authlib(wheel: Path) -> None:
-    """The SDK fetches its token with httpx; authlib was dropped so customers
-    stop inheriting its JOSE/OIDC advisories. Guards against it creeping back."""
+@pytest.fixture(scope="module")
+def requirements(wheel: Path) -> List[str]:
     with zipfile.ZipFile(wheel) as archive:
         (metadata,) = [n for n in archive.namelist() if n.endswith("/METADATA")]
-        requires = [
-            line
+        return [
+            line.removeprefix("Requires-Dist:").strip()
             for line in archive.read(metadata).decode().splitlines()
             if line.startswith("Requires-Dist:")
         ]
-    assert not any("authlib" in line.lower() for line in requires), requires
+
+
+def test_the_default_install_is_only_httpx2_and_pydantic(
+    requirements: List[str],
+) -> None:
+    """A dependency added here lands in every customer's tree and advisory
+    feed. authlib and httpx were both dropped for that reason."""
+    default = sorted(
+        Requirement(line).name for line in requirements if "extra ==" not in line
+    )
+    assert default == ["httpx2", "pydantic"]
+
+
+def test_the_codegen_extra_carries_the_generator(requirements: List[str]) -> None:
+    codegen = sorted(
+        Requirement(line).name for line in requirements if 'extra == "codegen"' in line
+    )
+    assert codegen == ["ariadne-codegen", "click", "graphql-core"]
