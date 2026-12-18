@@ -6,7 +6,13 @@ from typing import Any, Optional
 from pydantic import Field
 
 from .base_model import BaseModel
-from .enums import PaymentCurrencyCode, PaymentMode, PaymentRefundStatus, PaymentStatus
+from .enums import (
+    PaymentCurrencyCode,
+    PaymentMode,
+    PaymentRail,
+    PaymentRefundStatus,
+    PaymentStatus,
+)
 
 
 class GetPayment(BaseModel):
@@ -18,6 +24,7 @@ class GetPaymentPayment(BaseModel):
     ik: Any
     amount: Any
     currency: "GetPaymentPaymentCurrency"
+    rail: PaymentRail
     status: PaymentStatus
     type_: Any = Field(alias="type")
     type_version: int = Field(alias="typeVersion")

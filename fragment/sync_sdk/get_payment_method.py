@@ -13,6 +13,7 @@ class GetPaymentMethod(BaseModel):
         Annotated[
             Union[
                 "GetPaymentMethodPaymentMethodPaymentMethod",
+                "GetPaymentMethodPaymentMethodBankAccountPaymentMethod",
                 "GetPaymentMethodPaymentMethodCardPaymentMethod",
             ],
             Field(discriminator="typename__"),
@@ -24,6 +25,14 @@ class GetPaymentMethodPaymentMethodPaymentMethod(BaseModel):
     typename__: Literal["PaymentMethod"] = Field(alias="__typename")
     id: str
     created: Any
+
+
+class GetPaymentMethodPaymentMethodBankAccountPaymentMethod(BaseModel):
+    typename__: Literal["BankAccountPaymentMethod"] = Field(alias="__typename")
+    id: str
+    created: Any
+    bank_name: Optional[str] = Field(alias="bankName")
+    last_4: str = Field(alias="last4")
 
 
 class GetPaymentMethodPaymentMethodCardPaymentMethod(BaseModel):

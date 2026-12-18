@@ -10,6 +10,7 @@ from .enums import (
     PaymentAttemptStatus,
     PaymentCurrencyCode,
     PaymentMode,
+    PaymentRail,
     PaymentRefundStatus,
     PaymentStatus,
 )
@@ -45,6 +46,12 @@ class RetryPaymentRetryPaymentRetryPaymentResult(BaseModel):
 
 
 class RetryPaymentRetryPaymentRetryPaymentResultAttempt(BaseModel):
+    typename__: Literal[
+        "AchPayoutAttempt",
+        "CheckoutPaymentAttempt",
+        "PaymentAttempt",
+        "SavedCardPaymentAttempt",
+    ] = Field(alias="__typename")
     id: str
     status: PaymentAttemptStatus
 
@@ -56,6 +63,7 @@ class RetryPaymentRetryPaymentRetryPaymentResultPayment(BaseModel):
     amount: Any
     mode: PaymentMode
     currency: "RetryPaymentRetryPaymentRetryPaymentResultPaymentCurrency"
+    rail: PaymentRail
     refunded_amount: Any = Field(alias="refundedAmount")
     refunds: "RetryPaymentRetryPaymentRetryPaymentResultPaymentRefunds"
 

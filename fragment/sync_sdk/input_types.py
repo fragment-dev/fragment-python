@@ -16,15 +16,23 @@ from .enums import (
     LedgerLinesConsistencyMode,
     LedgerTypes,
     LinkType,
+    PaymentCurrencyCode,
     PaymentStatus,
     PostLinesAs,
     SceneEventType,
+    SceneFlowStepKind,
     SchemaConsistencyMode,
+    SchemaFlowRelationship,
     SchemaLedgerAccountStatus,
     SchemaLedgerEntryStatus,
     SchemaPaymentAccountingEventKey,
     SchemaPaymentTypeDirection,
+    SchemaPaymentTypeOrigin,
+    SchemaPaymentTypeRail,
     SchemaPaymentTypeStatus,
+    SchemaRouteTypeDirection,
+    SchemaRouteTypeInstrument,
+    SchemaRouteTypeStatus,
     SchemaSystemLineKind,
     TxType,
 )
@@ -72,7 +80,7 @@ class ChartOfAccountsInput(BaseModel):
     default_consistency_config: Optional["LedgerAccountConsistencyConfigInput"] = Field(
         alias="defaultConsistencyConfig", default=None
     )
-    "The default consistency configuration for all Ledger Accounts in this Schema. \nIf a Ledger Account does not specify its own consistency configuration, it will use the default values provided here. \n\nSee [Configure consistency](https://fragment.dev/guides/configure-consistency)."
+    "The default consistency configuration for all Ledger Accounts in this Schema. \nIf a Ledger Account does not specify its own consistency configuration, it will use the default values provided here. \n\nSee [Configure consistency](https://fragment.dev/docs/configure-consistency)."
     default_currency: Optional["CurrencyMatchInput"] = Field(
         alias="defaultCurrency", default=None
     )
@@ -123,7 +131,7 @@ class CreateLedgerAccountsInput(BaseModel):
     consistency_config: Optional["LedgerAccountConsistencyConfigInput"] = Field(
         alias="consistencyConfig", default=None
     )
-    "The consistency configuration for this ledger account. See [Configure consistency](https://fragment.dev/guides/configure-consistency)."
+    "The consistency configuration for this ledger account. See [Configure consistency](https://fragment.dev/docs/configure-consistency)."
     currency: Optional["CurrencyMatchInput"] = None
     "The currency of this Ledger Account. If this is not set, the workspace level default is used."
     currency_mode: Optional[CurrencyMode] = Field(alias="currencyMode", default=None)
@@ -133,7 +141,7 @@ class CreateLedgerAccountsInput(BaseModel):
     linked_account: Optional["ExternalAccountMatchInput"] = Field(
         alias="linkedAccount", default=None
     )
-    "The External Account to link to this Ledger Account. This can only be specified on leaf Ledger Accounts. See [Reconcile payments](https://fragment.dev/guides/reconcile-payments)."
+    "The External Account to link to this Ledger Account. This can only be specified on leaf Ledger Accounts. See [Reconcile payments](https://fragment.dev/docs/reconcile-payments)."
     name: str
     "The name of the Ledger Account."
     parent: Optional["LedgerAccountMatchInput"] = None
@@ -162,6 +170,21 @@ class CreatePaymentInput(BaseModel):
     "The type of the Payment. Must be defined in the Schema linked to the Ledger."
     type_version: int = Field(alias="typeVersion")
     "The version of the Payment Type."
+
+
+class CreatePaymentRouteInput(BaseModel):
+    """The Payment Route to create."""
+
+    parameters: Optional[Any] = None
+    "Parameters for the specific Route Type. Must be a key-value pair of strings. Must be a flat object: nested objects and arrays are not supported."
+    type_: Any = Field(alias="type")
+    "The type of the Payment Route. Must be a Route Type defined in the Schema linked to the Ledger."
+    type_version: int = Field(alias="typeVersion")
+    "The version of the Route Type."
+
+
+class CreateWebhookSubscriptionInput(BaseModel):
+    url: str
 
 
 class CurrencyFilter(BaseModel):
@@ -223,6 +246,15 @@ class DateTimeFilter(BaseModel):
 
 class EmailFilter(BaseModel):
     equal_to: str = Field(alias="equalTo")
+
+
+class EntityFilter(BaseModel):
+    """Specify an Entity by its `ik` and Ledger."""
+
+    ik: Any
+    "The `ik` of the Entity. The only allowed value is `platform_entity`, the business that onboarded the Ledger's Payment Account."
+    ledger: "LedgerMatchInput"
+    "The Ledger the Entity belongs to."
 
 
 class EntryGroupMatchInput(BaseModel):
@@ -342,6 +374,15 @@ class Int96Filter(BaseModel):
     "Must not equal this Int96 value"
 
 
+class LedgerAccountBalanceMatchInput(BaseModel):
+    """One Ledger Account and the currency of the balance to read."""
+
+    currency: "CurrencyMatchInput"
+    "The currency of the balance to read."
+    ledger_account: "LedgerAccountMatchInput" = Field(alias="ledgerAccount")
+    "The Ledger Account, by ID or by Ledger and path."
+
+
 class LedgerAccountClearingStatusFilter(BaseModel):
     equal_to: Optional[LedgerAccountClearingStatus] = Field(
         alias="equalTo", default=None
@@ -355,29 +396,29 @@ class LedgerAccountConditionInput(BaseModel):
     own_balance: Optional["Int96ConditionInput"] = Field(
         alias="ownBalance", default=None
     )
-    "A condition that the ownBalance field must satisfy. Note that this condition always applies to the latest balance, not to balances at a specific date or time. See [Read balances](/guides/read-balances) for more on the different types of Ledger Account balances."
+    "A condition that the ownBalance field must satisfy. Note that this condition always applies to the latest balance, not to balances at a specific date or time. See [Read balances](/docs/read-balances) for more on the different types of Ledger Account balances."
     total_balance: Optional["Int96ConditionInput"] = Field(
         alias="totalBalance", default=None
     )
-    "A condition that the totalBalance field must satisfy. Note that this condition always applies to the latest balance, not to balances at a specific date or time. See [Read balances](/guides/read-balances) for more on the different types of Ledger Account balances."
+    "A condition that the totalBalance field must satisfy. Note that this condition always applies to the latest balance, not to balances at a specific date or time. See [Read balances](/docs/read-balances) for more on the different types of Ledger Account balances."
 
 
 class LedgerAccountConsistencyConfigInput(BaseModel):
     """The payload configuring the consistency for this Ledger Account.
-    See [Configure consistency](https://fragment.dev/guides/configure-consistency)."""
+    See [Configure consistency](https://fragment.dev/docs/configure-consistency)."""
 
     groups: Optional[list["LedgerAccountGroupConsistencyConfigInput"]] = None
-    "The consistency configuration for Ledger Entry Groups affecting this account.\n\nSee [Configure consistency](https://fragment.dev/guides/configure-consistency)."
+    "The consistency configuration for Ledger Entry Groups affecting this account.\n\nSee [Configure consistency](https://fragment.dev/docs/configure-consistency)."
     lines: Optional[LedgerLinesConsistencyMode] = None
-    "If set to `strong`, then a Ledger Account's `lines` updates will be strongly consistent with the API response.\nThis Ledger Account's balance will be updated and available for strongly consistent reads before you receive an API response.\n\nOtherwise if unset or set to `eventual`, `lines` updates are applied asynchronously and may not be immediately reflected in queries.\n\nSee [Configure consistency](https://fragment.dev/guides/configure-consistency)."
+    "If set to `strong`, then a Ledger Account's `lines` updates will be strongly consistent with the API response.\nThis Ledger Account's balance will be updated and available for strongly consistent reads before you receive an API response.\n\nOtherwise if unset or set to `eventual`, `lines` updates are applied asynchronously and may not be immediately reflected in queries.\n\nSee [Configure consistency](https://fragment.dev/docs/configure-consistency)."
     own_balance_updates: Optional[BalanceUpdateConsistencyMode] = Field(
         alias="ownBalanceUpdates", default=None
     )
-    "If set to `strong`, then a Ledger Account's `ownBalance` updates will be strongly consistent with the API response.\nThis Ledger Account's balance will be updated and available for strongly consistent reads before you receive an API response.\n\nOtherwise if unset or set to `eventual`, `ownBalance` updates are applied asynchronously and may not be immediately reflected in queries.\n\nSee [Configure consistency](https://fragment.dev/guides/configure-consistency)."
+    "If set to `strong`, then a Ledger Account's `ownBalance` updates will be strongly consistent with the API response.\nThis Ledger Account's balance will be updated and available for strongly consistent reads before you receive an API response.\n\nOtherwise if unset or set to `eventual`, `ownBalance` updates are applied asynchronously and may not be immediately reflected in queries.\n\nSee [Configure consistency](https://fragment.dev/docs/configure-consistency)."
     total_balance_updates: Optional[BalanceUpdateConsistencyMode] = Field(
         alias="totalBalanceUpdates", default=None
     )
-    "EXPERIMENTAL: If set to `strong`, then a Ledger Account's `totalBalance` updates will be strongly consistent with the API response.\nThis Ledger Account's balance will be updated and available for strongly consistent reads before you receive an API response.\n\nOtherwise if unset or set to `eventual`, `totalBalance` updates are applied asynchronously and may not be immediately reflected in queries.\n\nSee [Configure consistency](https://fragment.dev/guides/configure-consistency)."
+    "EXPERIMENTAL: If set to `strong`, then a Ledger Account's `totalBalance` updates will be strongly consistent with the API response.\nThis Ledger Account's balance will be updated and available for strongly consistent reads before you receive an API response.\n\nOtherwise if unset or set to `eventual`, `totalBalance` updates are applied asynchronously and may not be immediately reflected in queries.\n\nSee [Configure consistency](https://fragment.dev/docs/configure-consistency)."
 
 
 class LedgerAccountDataMigrationsFilterSet(BaseModel):
@@ -400,7 +441,7 @@ class LedgerAccountGroupConsistencyConfigInput(BaseModel):
     key: Any
     "The group key for this configuration."
     own_balance_updates: BalanceUpdateConsistencyMode = Field(alias="ownBalanceUpdates")
-    "If set to `strong`, then Ledger Entry Group `ownBalance`s updates for this account will be strongly consistent with the API response.\nThis Ledger Account's Ledger Entry Group balances will be updated and available for strongly consistent reads before you receive an API response.\n\nOtherwise if unset or set to `eventual`, Ledger Entry Group `ownBalance` updates are applied asynchronously and may not be immediately reflected in queries.\n\nSee [Configure consistency](https://fragment.dev/guides/configure-consistency)."
+    "If set to `strong`, then Ledger Entry Group `ownBalance`s updates for this account will be strongly consistent with the API response.\nThis Ledger Account's Ledger Entry Group balances will be updated and available for strongly consistent reads before you receive an API response.\n\nOtherwise if unset or set to `eventual`, Ledger Entry Group `ownBalance` updates are applied asynchronously and may not be immediately reflected in queries.\n\nSee [Configure consistency](https://fragment.dev/docs/configure-consistency)."
 
 
 class LedgerAccountMatchInput(BaseModel):
@@ -462,12 +503,14 @@ class LedgerAccountsFilterSet(BaseModel):
     )
     "Use this to filter Ledger Accounts by their parent account IDs"
     path: Optional["StringMatchFilter"] = None
-    "A filter that must match the account path. Wildcards ('*') may be used only for template variables, and will only match a single variable each.\nFor example: 'assets-root/accounts-receivable/merchant:*' would match: 'assets-root/accounts-receivable/merchant:1' and 'assets-root/accounts-receivable/merchant:1/child'.\nWildcards may not be used outside of template variables. For example, passing in 'assets-root/*' as a filter is invalid and would raise a GraphQL error."
+    "A filter that must match the account path. Wildcards ('*') may be used in place of template variables, and will only match a single variable each.\nFor example: 'assets-root/accounts-receivable/merchant:*' would match 'assets-root/accounts-receivable/merchant:1' and 'assets-root/accounts-receivable/merchant:2', but not 'assets-root/accounts-receivable/merchant:1/child'.\nTo list every descendant of a Ledger Account at any depth, use a trailing '/*' in 'matches', e.g. 'assets-root/*'. This returns every account under 'assets-root', but not 'assets-root' itself.\nA single pattern cannot combine a trailing '/*' with a template wildcard, and wildcards may not appear anywhere else in the path."
     type_: Optional["LedgerAccountTypeFilter"] = Field(alias="type", default=None)
     "Use this to filter Ledger Accounts by their type"
 
 
 class LedgerEntriesFilterSet(BaseModel):
+    created: Optional["DateTimeFilter"] = None
+    "Use this filter to filter Ledger Entries by their `created` timestamp. This is the wall-clock time when the Ledger Entry was created."
     date: Optional["DateFilter"] = None
     "Use this filter to filter Ledger Entries by their `posted` date."
     group: Optional["GroupFilter"] = None
@@ -581,7 +624,7 @@ class LedgerEntryInput(BaseModel):
     lines: Optional[list["LedgerLineInput"]] = None
     "The Ledger Lines to create as part of this Ledger Entry. This cannot be used with Ledger Entries that have a 'type' i.e.  Ledger Entries defined in the Schema. This can be useful during non-routine operations such as an incident. It is not recommended to use 'lines' during routine operations."
     parameters: Optional[Any] = None
-    "Parameters to be included in a templated Ledger Entry. All provided parameters must be present in the typed Ledger Entry within the Schema linked to the provided Ledger."
+    "Parameters to be included in a templated Ledger Entry. All provided parameters must be present in the typed Ledger Entry within the Schema linked to the provided Ledger. A Ledger Entry can have up to 1000 parameters, where each scalar parameter, each key in each element of a repeated parameter, and each empty element counts as one. Its parameters can be up to 262144 bytes, measured as UTF-8 JSON."
     posted: Optional[Any] = None
     'ISO 8601 timestamp to post this Ledger Entry e.g. "2021-01-01" or "2021-01-01T16:45:00Z". Will error out if supplied to reconcileTx or createOrder since the transaction timestamp will be used instead'
     tags: Optional[list["LedgerEntryTagInput"]] = None
@@ -715,6 +758,15 @@ class MigrateLedgerEntryInput(BaseModel):
     "The Ledger Entry you want to migrate it to"
 
 
+class OwnerFilter(BaseModel):
+    """Filter by the owner of the Payment Method. Set exactly one of `user` or `entity`."""
+
+    entity: Optional["EntityFilter"] = None
+    "Filter by the Entity that owns the Payment Method."
+    user: Optional["UserFilter"] = None
+    "Filter by the User who owns the Payment Method."
+
+
 class PaymentMatchInput(BaseModel):
     """Specify a Payment by `id`, or by `ledger` and `ik`."""
 
@@ -747,8 +799,21 @@ class PaymentMethodSetupMatchInput(BaseModel):
 class PaymentMethodsFilterSet(BaseModel):
     """Filter the list of saved Payment Methods returned."""
 
-    user: "UserFilter"
+    owner: Optional["OwnerFilter"] = None
+    "Filter by the owner of the Payment Method."
+    user: Optional["UserFilter"] = None
     "Filter by the User the Payment Method belongs to."
+
+
+class PaymentRouteMatchInput(BaseModel):
+    """Specify a Payment Route by using `id`, or `ik` and `ledger`, or all three when they name the same Payment Route."""
+
+    id: Optional[str] = None
+    "The FRAGMENT ID of the Payment Route."
+    ik: Optional[Any] = None
+    "The IK passed to `createPaymentRoute`. Required if you have not provided `id`."
+    ledger: Optional["LedgerMatchInput"] = None
+    "The Ledger the Payment Route belongs to. Required if you have not provided `id`."
 
 
 class PaymentStatusFilter(BaseModel):
@@ -778,6 +843,17 @@ class RefundPaymentInput(BaseModel):
     "Values for the parameters only the refund entries use."
 
 
+class SaveSchemaDraftInput(BaseModel):
+    """The Schema Draft to save."""
+
+    json_: Any = Field(alias="json")
+    "The Schema to save as a Schema Draft. The format is the same JSON format as `storeSchema`. It does not need to be a valid Schema."
+    source_deployment_version: Optional[int] = Field(
+        alias="sourceDeploymentVersion", default=None
+    )
+    "The deployed Schema version from which the draft was edited. Omit when unknown."
+
+
 class SceneEntryInput(BaseModel):
     """A simulated Ledger Entry posted as a part of a Scene."""
 
@@ -790,12 +866,56 @@ class SceneEntryInput(BaseModel):
 
 
 class SceneEventInput(BaseModel):
+    description: Optional[str] = None
+    "A free-text explanation of this scenario step."
     entry: Optional["SceneEntryInput"] = None
     "The simulated Ledger Entry. Required when eventType is `entry`."
     event_type: SceneEventType = Field(alias="eventType")
     "The type of the Scene Event."
+    flow_transition: Optional["SceneFlowTransitionInput"] = Field(
+        alias="flowTransition", default=None
+    )
+    "EXPERIMENTAL: Funds-flow steps for this scenario step, in integer minor units or parameter references."
     payment: Optional["ScenePaymentEventInput"] = None
     "The simulated Payment lifecycle transition. Required when eventType is `payment`."
+
+
+class SceneFlowCurrencyInput(BaseModel):
+    """EXPERIMENTAL: The currency of a flow step."""
+
+    code: CurrencyCode
+    custom_currency_id: Optional[Any] = Field(alias="customCurrencyId", default=None)
+
+
+class SceneFlowEndpointInput(BaseModel):
+    """EXPERIMENTAL: An entity, or one named account inside an entity."""
+
+    account: Optional[Any] = None
+    "A named flow account. Required at both ends of a transfer within one entity; optional for transfers between entities."
+    entity: Any
+    "The entity key."
+
+
+class SceneFlowStepInput(BaseModel):
+    """EXPERIMENTAL: A transfer between entities or accounts within one entity."""
+
+    amount: str
+    "Nonnegative integer minor units or a scenario parameter reference."
+    currency: "SceneFlowCurrencyInput"
+    "The currency of the displayed amounts."
+    from_: "SceneFlowEndpointInput" = Field(alias="from")
+    "The source of a transfer."
+    to: "SceneFlowEndpointInput"
+    "The destination of a transfer."
+    type_: SceneFlowStepKind = Field(alias="type")
+    "The kind of step."
+
+
+class SceneFlowTransitionInput(BaseModel):
+    """EXPERIMENTAL: Display-only funds movement for a scenario step."""
+
+    steps: list["SceneFlowStepInput"]
+    "The flow steps, applied in order."
 
 
 class SceneInput(BaseModel):
@@ -849,10 +969,10 @@ class SchemaConditionInput(BaseModel):
 class SchemaConsistencyConfigInput(BaseModel):
     """The consistency configuration for entities created within Ledgers created by this Schema.
 
-    See [Configure consistency](https://fragment.dev/guides/configure-consistency)."""
+    See [Configure consistency](https://fragment.dev/docs/configure-consistency)."""
 
     entries: Optional[SchemaConsistencyMode] = None
-    "The consistency mode for the Ledger Entries list query within Ledgers created by this Schema.\n\nSee [Configure consistency](https://fragment.dev/guides/configure-consistency)."
+    "The consistency mode for the Ledger Entries list query within Ledgers created by this Schema.\n\nSee [Configure consistency](https://fragment.dev/docs/configure-consistency)."
 
 
 class SchemaCurrencyMatchInput(BaseModel):
@@ -879,6 +999,37 @@ class SchemaExternalAccountMatchInput(BaseModel):
     "The type of Link this external account belongs to. Must be one of: IncreaseLink, UnitLink, CustomLink, or StripeLink."
 
 
+class SchemaFlowAccountInput(BaseModel):
+    """EXPERIMENTAL: An existing account displayed under an entity."""
+
+    path: Any
+    "The account path, with instance values or scenario parameter placeholders for templates."
+
+
+class SchemaFlowEntityInput(BaseModel):
+    """EXPERIMENTAL: An entity role, instantiated by scenario parameters."""
+
+    accounts: Optional[list["SchemaFlowAccountInput"]] = None
+    "The account paths to display for this entity."
+    identity_parameter: Optional[Any] = Field(alias="identityParameter", default=None)
+    "The scenario parameter identifying an instance, such as user_id for Alice."
+    key: Any
+    "A stable key for the entity role."
+    name: str
+    "The display name of the role or static entity."
+    relationship: Optional[SchemaFlowRelationship] = None
+    "Relationship to the ledger owner: senders appear left, receivers right. Required for every entity except the ledger entity."
+
+
+class SchemaFlowInput(BaseModel):
+    """EXPERIMENTAL: Entities in a schema flow."""
+
+    entities: list["SchemaFlowEntityInput"]
+    "The entity roles and their associated accounts."
+    ledger_entity: Optional[Any] = Field(alias="ledgerEntity", default=None)
+    "EXPERIMENTAL: The entity whose ledger contains the chart of accounts."
+
+
 class SchemaInput(BaseModel):
     """Input to the API for creating a Schema."""
 
@@ -888,6 +1039,8 @@ class SchemaInput(BaseModel):
         alias="consistencyConfig", default=None
     )
     "The consistency configuration for this Schema."
+    flow: Optional["SchemaFlowInput"] = None
+    "EXPERIMENTAL: Entities and account relationships for the optional schema flow."
     groups: Optional[list["GroupInput"]] = None
     "Any groups associated with this Schema."
     key: Any
@@ -928,7 +1081,7 @@ class SchemaLedgerAccountInput(BaseModel):
     consistency_config: Optional["LedgerAccountConsistencyConfigInput"] = Field(
         alias="consistencyConfig", default=None
     )
-    "The consistency configuration for this ledger account. See [Configure consistency](https://fragment.dev/guides/configure-consistency)."
+    "The consistency configuration for this ledger account. See [Configure consistency](https://fragment.dev/docs/configure-consistency)."
     currency: Optional["SchemaCurrencyMatchInput"] = None
     "The currency of this Ledger Account. If this is not set, and `currencyMode` is\nnot set to `multi`, it is derived from the Chart of Accounts' default."
     currency_mode: Optional[CurrencyMode] = Field(alias="currencyMode", default=None)
@@ -1041,7 +1194,7 @@ class SchemaLedgerLineInput(BaseModel):
     tags: Optional[list["SchemaLedgerEntryTagInput"]] = None
     "Tags to attach to this Ledger Line. Supports parameterized values via handlebars syntax."
     tx: Optional["SchemaTxMatchInput"] = None
-    "The external transaction to reconcile.\nThis field is required if the Ledger Account being posted to is a Linked Ledger Account. Otherwise, this field is disallowed.\nIt supports parameters in its attributes via handlebars syntax.\n\nSee the docs on [reconciling payments](https://fragment.dev/guides/reconcile-payments)."
+    "The external transaction to reconcile.\nThis field is required if the Ledger Account being posted to is a Linked Ledger Account. Otherwise, this field is disallowed.\nIt supports parameters in its attributes via handlebars syntax.\n\nSee the docs on [reconciling payments](https://fragment.dev/docs/reconcile-payments)."
 
 
 class SchemaMatchInput(BaseModel):
@@ -1057,19 +1210,33 @@ class SchemaPaymentAccountingInput(BaseModel):
     """The Ledger Entries a Payment Type posts as a payment moves
     through its lifecycle, keyed by lifecycle transition."""
 
+    chargeback_countered: Optional["SchemaPaymentEntryInput"] = None
+    "Posted when the fee for contesting a chargeback is collected."
+    chargeback_reversed: Optional["SchemaPaymentEntryInput"] = None
+    "Posted when funds withdrawn for a chargeback are returned."
+    chargeback_settled: Optional["SchemaPaymentEntryInput"] = None
+    "Posted when a chargeback opens, withdrawing the disputed amount and the dispute fee.\nEvery payin Payment Type must define all three chargeback entries, and a payout cannot define them. createPayment requires the parameters they use."
+    failed: Optional["SchemaPaymentEntryInput"] = None
+    "Posted when an attempt ends without moving funds: a declined card charge or a refused payout. Required on a payout. Optional on a payin, where a Payment Type that defines it must also define `initiated`."
     initiated: Optional["SchemaPaymentEntryInput"] = None
-    "Posted when the payment is captured. Optional."
+    "Posted when a payment attempt is started. Required on a payout. Optional on a payin, where a Payment Type that defines it must also define `failed`."
+    reconciled: Optional["SchemaPaymentEntryInput"] = None
+    "Posted when a received payment is reconciled to this Payment Type. Required on a received Payment Type. No other Payment Type can define it."
     refund_failed: Optional["SchemaPaymentEntryInput"] = None
-    "EXPERIMENTAL: Posted when an initiated refund fails. Optional."
+    "Posted when an initiated refund fails. Optional. A payout cannot define it."
     refund_initiated: Optional["SchemaPaymentEntryInput"] = None
-    "EXPERIMENTAL: Posted when a refund of the settled payment is initiated. Optional."
-    settled: "SchemaPaymentEntryInput"
-    "Posted when the payment settles. Every Payment Type must define it."
+    "Posted when a refund of the settled payment is initiated. Optional. A payout cannot define it."
+    returned: Optional["SchemaPaymentEntryInput"] = None
+    "Posted when the bank sends back a settled payout, or when a reconciled received payment goes back to its sender. Required on a payout and on a received Payment Type. A payin that is not received cannot define it."
+    settled: Optional["SchemaPaymentEntryInput"] = None
+    "Posted when the payment settles. Required on a payin, optional on a payout. A received Payment Type cannot define it."
 
 
 class SchemaPaymentEntryInput(BaseModel):
     """The Ledger Entry a Payment Type posts on a payment lifecycle event."""
 
+    conditions: Optional[list["SchemaLedgerEntryConditionInput"]] = None
+    "Conditions that must be satisfied to post this payment entry. Only the initiated entry accepts conditions. On a payout, a condition on the Payment Account is refused."
     description: Optional[Any] = None
     "Human-readable description of the payment entry."
     lines: list["SchemaPaymentLineInput"]
@@ -1102,10 +1269,16 @@ class SchemaPaymentLineInput(BaseModel):
 class SchemaPaymentTypeDetailsInput(BaseModel):
     """The payment a Payment Type creates."""
 
-    amount: Any
-    "The amount requested for the payment, as a parameterized expression filled\nfrom createPayment parameters."
+    amount: Optional[Any] = None
+    "The amount requested for the payment, as a parameterized expression filled\nfrom createPayment parameters. Required unless `origin` is `received`.\nA `received` Payment Type cannot set it, because the sender sets the amount."
     direction: SchemaPaymentTypeDirection
     "The direction the payment moves money."
+    origin: Optional[SchemaPaymentTypeOrigin] = None
+    "Who starts the payment. Defaults to `originated`.\nA `received` Payment Type must have direction `payin` and rails `[ach]`."
+    rails: Optional[list[SchemaPaymentTypeRail]] = None
+    "The payment networks the payment moves money over. List exactly one.\nDefaults to `[card]` on a `payin` and `[ach]` on a `payout`.\nA `payin` accepts only `card`, unless its `origin` is `received`, which accepts only `ach`."
+    tags: Optional[list["SchemaLedgerEntryTagInput"]] = None
+    "Key value pairs on a Payment, inherited by its Ledger Entries"
 
 
 class SchemaPaymentTypeInput(BaseModel):
@@ -1125,10 +1298,14 @@ class SchemaPaymentTypeInput(BaseModel):
 
 
 class SchemaPaymentsInput(BaseModel):
-    """The Payment Types in your Schema."""
+    """The Payment Types and Route Types in your Schema."""
 
+    route_types: Optional[list["SchemaRouteTypeInput"]] = Field(
+        alias="routeTypes", default=None
+    )
+    "A list of Route Type definitions."
     types: list["SchemaPaymentTypeInput"]
-    "A list of Payment Type definitions."
+    "A list of Payment Type definitions. It can be empty when the Schema defines a Route Type."
 
 
 class SchemaRepeatedConfigInput(BaseModel):
@@ -1140,6 +1317,41 @@ class SchemaRepeatedConfigInput(BaseModel):
     "The key of the array parameter whose elements expand this line or condition."
 
 
+class SchemaRouteAccountingInput(BaseModel):
+    """The Ledger Entries a Route Type posts for a received Payment before a
+    Payment Type is chosen for it. A Route Type defines all four, and none
+    can have conditions."""
+
+    returned_payin: "SchemaPaymentEntryInput"
+    "Posted when received funds go back to the sender before the Payment is reconciled."
+    returned_payout: "SchemaPaymentEntryInput"
+    "Posted when pulled funds come back before the Payment is reconciled."
+    unreconciled_payin: "SchemaPaymentEntryInput"
+    "Posted when received funds become available."
+    unreconciled_payout: "SchemaPaymentEntryInput"
+    "Posted when a third party pulls funds."
+
+
+class SchemaRouteTypeInput(BaseModel):
+    """A Route Type in a Schema. All Route Types defined in a
+    Schema must have a unique `type` and `typeVersion` pair."""
+
+    accounting: "SchemaRouteAccountingInput"
+    "The Ledger Entries posted for a received Payment before it is reconciled."
+    direction: SchemaRouteTypeDirection
+    "The movements a Payment Route accepts."
+    route_type: SchemaRouteTypeInstrument = Field(alias="routeType")
+    "The kind of receiving instrument a Payment Route provisions."
+    status: SchemaRouteTypeStatus
+    "The status of this Route Type."
+    tags: Optional[list["SchemaLedgerEntryTagInput"]] = None
+    "Key value pairs on a Payment Route, filled from the parameters it is created with."
+    type_: Any = Field(alias="type")
+    "The type of this Route Type. This is a stable, unique identifier for it.\nUniqueness is enforced at the Schema level."
+    type_version: int = Field(alias="typeVersion")
+    "The version of the Route Type."
+
+
 class SchemaTxMatchInput(BaseModel):
     """Matches a transaction at an external system.
     This is used to specify the transaction being reconciled into a Linked Ledger Account
@@ -1149,6 +1361,35 @@ class SchemaTxMatchInput(BaseModel):
     "The external system's ID for the transaction."
     id: Optional[Any] = None
     "The FRAGMENT ID for the transaction."
+
+
+class SimulatePaymentAchCreditInput(BaseModel):
+    """The ACH credit to simulate."""
+
+    amount: Any
+    "The amount of the credit, in whole cents."
+    currency: PaymentCurrencyCode
+    "The currency of the credit."
+    payment_route: "PaymentRouteMatchInput" = Field(alias="paymentRoute")
+    "The Payment Route that receives the credit. It must be `active`."
+    statement_descriptor: Optional[str] = Field(
+        alias="statementDescriptor", default=None
+    )
+    "The statement descriptor the sender attaches to the credit, such as a remittance reference."
+
+
+class SimulatePaymentAchInput(BaseModel):
+    """The ACH movement to simulate."""
+
+    credit: "SimulatePaymentAchCreditInput"
+    "A credit arriving on a Payment Route."
+
+
+class SimulatePaymentInput(BaseModel):
+    """The Payment to simulate."""
+
+    ach: "SimulatePaymentAchInput"
+    "A movement over the ACH network."
 
 
 class StringFilter(BaseModel):
@@ -1294,11 +1535,13 @@ CreatePaymentInput.model_rebuild()
 CurrencyFilter.model_rebuild()
 CustomAccountInput.model_rebuild()
 CustomTxInput.model_rebuild()
+EntityFilter.model_rebuild()
 ExternalAccountFilter.model_rebuild()
 GroupBalanceAccountFilter.model_rebuild()
 GroupFilter.model_rebuild()
 GroupInput.model_rebuild()
 GroupReconciliationParametersInput.model_rebuild()
+LedgerAccountBalanceMatchInput.model_rebuild()
 LedgerAccountConditionInput.model_rebuild()
 LedgerAccountConsistencyConfigInput.model_rebuild()
 LedgerAccountDataMigrationsFilterSet.model_rebuild()
@@ -1321,13 +1564,19 @@ LedgerLinesFilterSet.model_rebuild()
 LedgerUnreconciledTxsFilterSet.model_rebuild()
 LedgersFilterSet.model_rebuild()
 MigrateLedgerEntryInput.model_rebuild()
+OwnerFilter.model_rebuild()
 PaymentMatchInput.model_rebuild()
 PaymentMethodSetupMatchInput.model_rebuild()
 PaymentMethodsFilterSet.model_rebuild()
+PaymentRouteMatchInput.model_rebuild()
 PaymentsFilterSet.model_rebuild()
 SceneEventInput.model_rebuild()
+SceneFlowStepInput.model_rebuild()
+SceneFlowTransitionInput.model_rebuild()
 SceneInput.model_rebuild()
 SchemaConditionInput.model_rebuild()
+SchemaFlowEntityInput.model_rebuild()
+SchemaFlowInput.model_rebuild()
 SchemaInput.model_rebuild()
 SchemaLedgerAccountInput.model_rebuild()
 SchemaLedgerEntriesInput.model_rebuild()
@@ -1337,8 +1586,14 @@ SchemaLedgerLineInput.model_rebuild()
 SchemaPaymentAccountingInput.model_rebuild()
 SchemaPaymentEntryInput.model_rebuild()
 SchemaPaymentLineInput.model_rebuild()
+SchemaPaymentTypeDetailsInput.model_rebuild()
 SchemaPaymentTypeInput.model_rebuild()
 SchemaPaymentsInput.model_rebuild()
+SchemaRouteAccountingInput.model_rebuild()
+SchemaRouteTypeInput.model_rebuild()
+SimulatePaymentAchCreditInput.model_rebuild()
+SimulatePaymentAchInput.model_rebuild()
+SimulatePaymentInput.model_rebuild()
 TagFilter.model_rebuild()
 UpdateLedgerAccountInput.model_rebuild()
 UpdateLedgerEntryInput.model_rebuild()

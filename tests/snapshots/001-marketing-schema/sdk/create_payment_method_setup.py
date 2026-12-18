@@ -64,7 +64,9 @@ class CreatePaymentMethodSetupCreatePaymentMethodSetupCreatePaymentMethodSetupRe
 class CreatePaymentMethodSetupCreatePaymentMethodSetupCreatePaymentMethodSetupResultPaymentMethodSetupPaymentMethodPaymentMethod(
     BaseModel
 ):
-    typename__: Literal["PaymentMethod"] = Field(alias="__typename")
+    typename__: Literal["BankAccountPaymentMethod", "PaymentMethod"] = Field(
+        alias="__typename"
+    )
     id: str
     created: Any
 
