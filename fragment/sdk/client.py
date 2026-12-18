@@ -12,10 +12,13 @@ from .create_custom_link import CreateCustomLink
 from .create_ledger import CreateLedger
 from .create_payment import CreatePayment
 from .create_payment_method_setup import CreatePaymentMethodSetup
+from .create_payment_route import CreatePaymentRoute
+from .create_webhook_subscription import CreateWebhookSubscription
 from .delete_custom_txs import DeleteCustomTxs
 from .delete_ledger import DeleteLedger
 from .delete_payment_method import DeletePaymentMethod
 from .delete_schema import DeleteSchema
+from .delete_webhook_subscription import DeleteWebhookSubscription
 from .enums import ReadBalanceConsistencyMode
 from .get_account_data_migrations import GetAccountDataMigrations
 from .get_entries_to_migrate_for_ledger_account_data_migration import (
@@ -32,11 +35,13 @@ from .get_ledger_entry import GetLedgerEntry
 from .get_payment import GetPayment
 from .get_payment_method import GetPaymentMethod
 from .get_payment_method_setup import GetPaymentMethodSetup
+from .get_payment_route import GetPaymentRoute
 from .get_schema import GetSchema
 from .get_workspace import GetWorkspace
 from .input_types import (
     AddLedgerEntryInput,
     CreateLedgerInput,
+    CreatePaymentRouteInput,
     CurrencyMatchInput,
     CustomAccountInput,
     CustomTxInput,
@@ -50,10 +55,14 @@ from .input_types import (
     LedgerLineInput,
     LedgerLinesFilterSet,
     LedgerMatchInput,
+    OwnerFilter,
+    PaymentMatchInput,
     PaymentMethodMatchInput,
+    PaymentRouteMatchInput,
     PaymentsFilterSet,
     SchemaInput,
     SchemaMatchInput,
+    SimulatePaymentInput,
     UpdateLedgerEntryInput,
     UpdateLedgerInput,
 )
@@ -66,13 +75,17 @@ from .list_multi_currency_ledger_account_balances import (
     ListMultiCurrencyLedgerAccountBalances,
 )
 from .list_payment_methods import ListPaymentMethods
+from .list_payment_methods_by_owner import ListPaymentMethodsByOwner
 from .list_payments import ListPayments
+from .list_webhook_subscriptions import ListWebhookSubscriptions
 from .migrate_ledger_entry import MigrateLedgerEntry
+from .reconcile_payment import ReconcilePayment
 from .reconcile_tx import ReconcileTx
 from .reconcile_tx_runtime import ReconcileTxRuntime
 from .refund_payment import RefundPayment
 from .retry_payment import RetryPayment
 from .reverse_ledger_entry import ReverseLedgerEntry
+from .simulate_payment import SimulatePayment
 from .store_schema import StoreSchema
 from .sync_custom_accounts import SyncCustomAccounts
 from .sync_custom_accounts_by_link_ik import SyncCustomAccountsByLinkIk
@@ -1961,6 +1974,7 @@ class Client(AsyncFragmentClient):
                     currency {
                       code
                     }
+                    rail
                     refundedAmount
                     refunds {
                       nodes {
@@ -2019,6 +2033,7 @@ class Client(AsyncFragmentClient):
                 ... on RetryPaymentResult {
                   isIkReplay
                   attempt {
+                    __typename
                     id
                     status
                   }
@@ -2031,6 +2046,7 @@ class Client(AsyncFragmentClient):
                     currency {
                       code
                     }
+                    rail
                     refundedAmount
                     refunds {
                       nodes {
@@ -2103,6 +2119,7 @@ class Client(AsyncFragmentClient):
                     currency {
                       code
                     }
+                    rail
                     refundedAmount
                     refunds {
                       nodes {
@@ -2153,6 +2170,7 @@ class Client(AsyncFragmentClient):
                   name
                   precision
                 }
+                rail
                 status
                 type
                 typeVersion
@@ -2199,6 +2217,7 @@ class Client(AsyncFragmentClient):
                     currency {
                       code
                     }
+                    rail
                     status
                     type
                     typeVersion
@@ -2250,7 +2269,7 @@ class Client(AsyncFragmentClient):
         query = gql("""
             query listPaymentMethods($email: String!, $ledgerIk: SafeString!, $after: String, $first: Int, $before: String, $last: Int) {
               paymentMethods(
-                filter: {user: {email: {equalTo: $email}, ledger: {ik: $ledgerIk}}}
+                filter: {owner: {user: {email: {equalTo: $email}, ledger: {ik: $ledgerIk}}}}
                 after: $after
                 first: $first
                 before: $before
@@ -2293,6 +2312,64 @@ class Client(AsyncFragmentClient):
         data = self.get_data(response)
         return ListPaymentMethods.model_validate(data)
 
+    async def list_payment_methods_by_owner(
+        self,
+        owner: OwnerFilter,
+        after: Optional[str] = None,
+        first: Optional[int] = None,
+        before: Optional[str] = None,
+        last: Optional[int] = None,
+        **kwargs: Any
+    ) -> ListPaymentMethodsByOwner:
+        query = gql("""
+            query listPaymentMethodsByOwner($owner: OwnerFilter!, $after: String, $first: Int, $before: String, $last: Int) {
+              paymentMethods(
+                filter: {owner: $owner}
+                after: $after
+                first: $first
+                before: $before
+                last: $last
+              ) {
+                nodes {
+                  __typename
+                  id
+                  created
+                  ... on CardPaymentMethod {
+                    brand
+                    last4
+                    expiryMonth
+                    expiryYear
+                  }
+                  ... on BankAccountPaymentMethod {
+                    bankName
+                    last4
+                  }
+                }
+                pageInfo {
+                  hasNextPage
+                  endCursor
+                  hasPreviousPage
+                  startCursor
+                }
+              }
+            }
+            """)
+        variables: dict[str, object] = {
+            "owner": owner,
+            "after": after,
+            "first": first,
+            "before": before,
+            "last": last,
+        }
+        response = await self.execute(
+            query=query,
+            operation_name="listPaymentMethodsByOwner",
+            variables=variables,
+            **kwargs
+        )
+        data = self.get_data(response)
+        return ListPaymentMethodsByOwner.model_validate(data)
+
     async def get_payment_method(self, id: str, **kwargs: Any) -> GetPaymentMethod:
         query = gql("""
             query getPaymentMethod($id: ID!) {
@@ -2305,6 +2382,10 @@ class Client(AsyncFragmentClient):
                   last4
                   expiryMonth
                   expiryYear
+                }
+                ... on BankAccountPaymentMethod {
+                  bankName
+                  last4
                 }
               }
             }
@@ -2449,3 +2530,332 @@ class Client(AsyncFragmentClient):
         )
         data = self.get_data(response)
         return GetPaymentMethodSetup.model_validate(data)
+
+    async def create_payment_route(
+        self,
+        ik: Any,
+        ledger: LedgerMatchInput,
+        payment_route: CreatePaymentRouteInput,
+        **kwargs: Any
+    ) -> CreatePaymentRoute:
+        query = gql("""
+            mutation createPaymentRoute($ik: SafeString!, $ledger: LedgerMatchInput!, $paymentRoute: CreatePaymentRouteInput!) {
+              createPaymentRoute(ik: $ik, ledger: $ledger, paymentRoute: $paymentRoute) {
+                __typename
+                ... on CreatePaymentRouteResult {
+                  isIkReplay
+                  paymentRoute {
+                    id
+                    ik
+                    status
+                    type
+                    typeVersion
+                    parameters
+                    created
+                    tags {
+                      key
+                      value
+                    }
+                  }
+                }
+                ... on BadRequestError {
+                  code
+                  message
+                  retryable
+                }
+                ... on InternalError {
+                  code
+                  message
+                  retryable
+                }
+              }
+            }
+            """)
+        variables: dict[str, object] = {
+            "ik": ik,
+            "ledger": ledger,
+            "paymentRoute": payment_route,
+        }
+        response = await self.execute(
+            query=query,
+            operation_name="createPaymentRoute",
+            variables=variables,
+            **kwargs
+        )
+        data = self.get_data(response)
+        return CreatePaymentRoute.model_validate(data)
+
+    async def get_payment_route(
+        self, payment_route: PaymentRouteMatchInput, **kwargs: Any
+    ) -> GetPaymentRoute:
+        query = gql("""
+            query getPaymentRoute($paymentRoute: PaymentRouteMatchInput!) {
+              paymentRoute(paymentRoute: $paymentRoute) {
+                id
+                ik
+                status
+                type
+                typeVersion
+                parameters
+                created
+                tags {
+                  key
+                  value
+                }
+                achReceivingDetails {
+                  accountNumber
+                  routingNumber
+                  bankName
+                }
+              }
+            }
+            """)
+        variables: dict[str, object] = {"paymentRoute": payment_route}
+        response = await self.execute(
+            query=query, operation_name="getPaymentRoute", variables=variables, **kwargs
+        )
+        data = self.get_data(response)
+        return GetPaymentRoute.model_validate(data)
+
+    async def simulate_payment(
+        self, ik: Any, payment: SimulatePaymentInput, **kwargs: Any
+    ) -> SimulatePayment:
+        query = gql("""
+            mutation simulatePayment($ik: SafeString!, $payment: SimulatePaymentInput!) {
+              simulatePayment(ik: $ik, payment: $payment) {
+                __typename
+                ... on SimulatePaymentResult {
+                  status
+                }
+                ... on BadRequestError {
+                  code
+                  message
+                  retryable
+                }
+                ... on InternalError {
+                  code
+                  message
+                  retryable
+                }
+              }
+            }
+            """)
+        variables: dict[str, object] = {"ik": ik, "payment": payment}
+        response = await self.execute(
+            query=query, operation_name="simulatePayment", variables=variables, **kwargs
+        )
+        data = self.get_data(response)
+        return SimulatePayment.model_validate(data)
+
+    async def reconcile_payment(
+        self,
+        payment: PaymentMatchInput,
+        payment_type: Any,
+        type_version: int,
+        parameters: Optional[Any] = None,
+        **kwargs: Any
+    ) -> ReconcilePayment:
+        query = gql("""
+            mutation reconcilePayment($payment: PaymentMatchInput!, $paymentType: SafeString!, $typeVersion: Int!, $parameters: JSON) {
+              reconcilePayment(
+                payment: $payment
+                paymentType: $paymentType
+                typeVersion: $typeVersion
+                parameters: $parameters
+              ) {
+                __typename
+                ... on ReconcilePaymentResult {
+                  isIkReplay
+                  payment {
+                    id
+                    ik
+                    status
+                    type
+                    typeVersion
+                    amount
+                    currency {
+                      code
+                    }
+                    rail
+                  }
+                  newLedgerEntry {
+                    ik
+                    id
+                    created
+                    posted
+                    type
+                    description
+                    hidden
+                    lines {
+                      nodes {
+                        id
+                        amount
+                        account {
+                          path
+                        }
+                      }
+                    }
+                  }
+                  reversedLedgerEntry {
+                    ik
+                    id
+                    created
+                    posted
+                    type
+                    description
+                    hidden
+                    lines {
+                      nodes {
+                        id
+                        amount
+                        account {
+                          path
+                        }
+                      }
+                    }
+                  }
+                  reversingLedgerEntry {
+                    ik
+                    id
+                    created
+                    posted
+                    type
+                    description
+                    hidden
+                    lines {
+                      nodes {
+                        id
+                        amount
+                        account {
+                          path
+                        }
+                      }
+                    }
+                  }
+                }
+                ... on BadRequestError {
+                  code
+                  message
+                  retryable
+                }
+                ... on InternalError {
+                  code
+                  message
+                  retryable
+                }
+              }
+            }
+            """)
+        variables: dict[str, object] = {
+            "payment": payment,
+            "paymentType": payment_type,
+            "typeVersion": type_version,
+            "parameters": parameters,
+        }
+        response = await self.execute(
+            query=query,
+            operation_name="reconcilePayment",
+            variables=variables,
+            **kwargs
+        )
+        data = self.get_data(response)
+        return ReconcilePayment.model_validate(data)
+
+    async def create_webhook_subscription(
+        self, url: str, **kwargs: Any
+    ) -> CreateWebhookSubscription:
+        query = gql("""
+            mutation createWebhookSubscription($url: String!) {
+              createWebhookSubscription(input: {url: $url}) {
+                __typename
+                ... on CreateWebhookSubscriptionResult {
+                  signingSecret
+                  subscription {
+                    id
+                    url
+                    created
+                  }
+                }
+                ... on BadRequestError {
+                  code
+                  message
+                  retryable
+                }
+                ... on InternalError {
+                  code
+                  message
+                  retryable
+                }
+              }
+            }
+            """)
+        variables: dict[str, object] = {"url": url}
+        response = await self.execute(
+            query=query,
+            operation_name="createWebhookSubscription",
+            variables=variables,
+            **kwargs
+        )
+        data = self.get_data(response)
+        return CreateWebhookSubscription.model_validate(data)
+
+    async def list_webhook_subscriptions(
+        self, after: Optional[str] = None, first: Optional[int] = None, **kwargs: Any
+    ) -> ListWebhookSubscriptions:
+        query = gql("""
+            query listWebhookSubscriptions($after: String, $first: Int) {
+              webhookSubscriptions(after: $after, first: $first) {
+                nodes {
+                  id
+                  url
+                  created
+                }
+                pageInfo {
+                  hasNextPage
+                  endCursor
+                }
+              }
+            }
+            """)
+        variables: dict[str, object] = {"after": after, "first": first}
+        response = await self.execute(
+            query=query,
+            operation_name="listWebhookSubscriptions",
+            variables=variables,
+            **kwargs
+        )
+        data = self.get_data(response)
+        return ListWebhookSubscriptions.model_validate(data)
+
+    async def delete_webhook_subscription(
+        self, id: str, **kwargs: Any
+    ) -> DeleteWebhookSubscription:
+        query = gql("""
+            mutation deleteWebhookSubscription($id: ID!) {
+              deleteWebhookSubscription(id: $id) {
+                __typename
+                ... on DeleteWebhookSubscriptionResult {
+                  success
+                }
+                ... on BadRequestError {
+                  code
+                  message
+                  retryable
+                }
+                ... on InternalError {
+                  code
+                  message
+                  retryable
+                }
+              }
+            }
+            """)
+        variables: dict[str, object] = {"id": id}
+        response = await self.execute(
+            query=query,
+            operation_name="deleteWebhookSubscription",
+            variables=variables,
+            **kwargs
+        )
+        data = self.get_data(response)
+        return DeleteWebhookSubscription.model_validate(data)

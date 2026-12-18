@@ -6,7 +6,13 @@ from typing import Any, Literal, Union
 from pydantic import Field
 
 from .base_model import BaseModel
-from .enums import PaymentCurrencyCode, PaymentMode, PaymentRefundStatus, PaymentStatus
+from .enums import (
+    PaymentCurrencyCode,
+    PaymentMode,
+    PaymentRail,
+    PaymentRefundStatus,
+    PaymentStatus,
+)
 
 
 class CreatePayment(BaseModel):
@@ -37,6 +43,7 @@ class CreatePaymentCreatePaymentCreatePaymentResultPayment(BaseModel):
     amount: Any
     mode: PaymentMode
     currency: "CreatePaymentCreatePaymentCreatePaymentResultPaymentCurrency"
+    rail: PaymentRail
     refunded_amount: Any = Field(alias="refundedAmount")
     refunds: "CreatePaymentCreatePaymentCreatePaymentResultPaymentRefunds"
 

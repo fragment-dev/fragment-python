@@ -271,9 +271,24 @@ class PaymentCurrencyCode(str, Enum):
     USD = "USD"
 
 
+class PaymentDisputeOutcome(str, Enum):
+    chargeback_lost = "chargeback_lost"
+    chargeback_won = "chargeback_won"
+    inquiry_closed_without_chargeback = "inquiry_closed_without_chargeback"
+    prevented = "prevented"
+
+
+class PaymentDisputeStatus(str, Enum):
+    chargeback_closed = "chargeback_closed"
+    chargeback_under_review = "chargeback_under_review"
+    inquiry_closed = "inquiry_closed"
+    inquiry_under_review = "inquiry_under_review"
+    needs_chargeback_response = "needs_chargeback_response"
+    needs_inquiry_response = "needs_inquiry_response"
+    prevented = "prevented"
+
+
 class PaymentMethodSetupStatus(str, Enum):
-    canceled = "canceled"
-    needs_action = "needs_action"
     needs_payment_method = "needs_payment_method"
     processing = "processing"
     saved = "saved"
@@ -284,17 +299,31 @@ class PaymentMode(str, Enum):
     sandbox = "sandbox"
 
 
+class PaymentRail(str, Enum):
+    ach = "ach"
+    card = "card"
+
+
 class PaymentRefundStatus(str, Enum):
     failed = "failed"
     processing = "processing"
     settled = "settled"
 
 
+class PaymentRouteStatus(str, Enum):
+    active = "active"
+    failed = "failed"
+    processing = "processing"
+
+
 class PaymentStatus(str, Enum):
     accepted = "accepted"
     needs_payment_method = "needs_payment_method"
     processing = "processing"
+    reconciled = "reconciled"
+    returned = "returned"
     settled = "settled"
+    unreconciled = "unreconciled"
 
 
 class PostLinesAs(str, Enum):
@@ -309,14 +338,36 @@ class ReadBalanceConsistencyMode(str, Enum):
     use_account = "use_account"
 
 
+class ReadBalancesConsistencyMode(str, Enum):
+    eventual = "eventual"
+    strong = "strong"
+    transactional = "transactional"
+
+
 class SceneEventType(str, Enum):
     entry = "entry"
     payment = "payment"
 
 
+class SceneFlowStepKind(str, Enum):
+    transfer = "transfer"
+
+
 class SchemaConsistencyMode(str, Enum):
     eventual = "eventual"
     strong = "strong"
+
+
+class SchemaDraftAuthorType(str, Enum):
+    api_client = "api_client"
+    email = "email"
+    mcp_client = "mcp_client"
+    request_user = "request_user"
+
+
+class SchemaFlowRelationship(str, Enum):
+    receiver = "receiver"
+    sender = "sender"
 
 
 class SchemaLedgerAccountStatus(str, Enum):
@@ -343,15 +394,53 @@ class SchemaPaymentTypeDirection(str, Enum):
     payout = "payout"
 
 
+class SchemaPaymentTypeOrigin(str, Enum):
+    originated = "originated"
+    received = "received"
+
+
+class SchemaPaymentTypeRail(str, Enum):
+    ach = "ach"
+    card = "card"
+
+
 class SchemaPaymentTypeStatus(str, Enum):
     active = "active"
 
 
+class SchemaRouteTypeDirection(str, Enum):
+    both = "both"
+
+
+class SchemaRouteTypeInstrument(str, Enum):
+    bank_account = "bank_account"
+
+
+class SchemaRouteTypeStatus(str, Enum):
+    active = "active"
+
+
 class SchemaSystemLineKind(str, Enum):
+    payment_chargeback_countered_fee_line = "payment_chargeback_countered_fee_line"
+    payment_chargeback_countered_fee_reversal_line = (
+        "payment_chargeback_countered_fee_reversal_line"
+    )
+    payment_chargeback_fee_line = "payment_chargeback_fee_line"
+    payment_chargeback_line = "payment_chargeback_line"
+    payment_chargeback_reversal_line = "payment_chargeback_reversal_line"
     payment_fee_line = "payment_fee_line"
+    payment_fee_reversal_line = "payment_fee_reversal_line"
+    payment_payin_return_line = "payment_payin_return_line"
+    payment_payout_line = "payment_payout_line"
+    payment_payout_return_line = "payment_payout_return_line"
+    payment_payout_reversal_line = "payment_payout_reversal_line"
     payment_refund_line = "payment_refund_line"
     payment_refund_reversal_line = "payment_refund_reversal_line"
     payment_settlement_line = "payment_settlement_line"
+
+
+class SimulatePaymentStatus(str, Enum):
+    success = "success"
 
 
 class StripeEnv(str, Enum):
