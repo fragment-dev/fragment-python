@@ -10,6 +10,16 @@ are not documented here.
 
 ## [Unreleased]
 
+## [2.1.0]
+
+### Added
+
+- `create_payment_route`, `get_payment_route`, `simulate_payment`,
+  `reconcile_payment` and `list_payment_methods_by_owner`, sync and async.
+- `get_payment_method` and `list_payment_methods_by_owner` select `bank_name`
+  and `last4` for bank account payment methods.
+- Queries and types catch up with the Fragment API as of 2026-12-18.
+
 ## [2.0.0]
 
 The SDK moves from `httpx` to [`httpx2`](https://pypi.org/project/httpx2/),
