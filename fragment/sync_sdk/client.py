@@ -2181,6 +2181,17 @@ class Client(SyncFragmentClient):
                     created
                   }
                 }
+                statementDescriptor
+                paymentRoute {
+                  id
+                  ik
+                  type
+                  typeVersion
+                  tags {
+                    key
+                    value
+                  }
+                }
               }
             }
             """)
@@ -2224,6 +2235,17 @@ class Client(SyncFragmentClient):
                         amount
                         status
                         created
+                      }
+                    }
+                    statementDescriptor
+                    paymentRoute {
+                      id
+                      ik
+                      type
+                      typeVersion
+                      tags {
+                        key
+                        value
                       }
                     }
                   }

@@ -20,7 +20,6 @@ from .enums import (
     PaymentStatus,
     PostLinesAs,
     SceneEventType,
-    SceneFlowStepKind,
     SchemaConsistencyMode,
     SchemaFlowRelationship,
     SchemaLedgerAccountStatus,
@@ -867,55 +866,15 @@ class SceneEntryInput(BaseModel):
 
 class SceneEventInput(BaseModel):
     description: Optional[str] = None
-    "A free-text explanation of this scenario step."
+    "A description of the step. Flow verification flags missing or blank descriptions."
+    entity: Optional[Any] = None
+    "The external counterparty to a cash movement. Set only on ordinary entry events. Payment events inherit it from the simulated Payment."
     entry: Optional["SceneEntryInput"] = None
     "The simulated Ledger Entry. Required when eventType is `entry`."
     event_type: SceneEventType = Field(alias="eventType")
     "The type of the Scene Event."
-    flow_transition: Optional["SceneFlowTransitionInput"] = Field(
-        alias="flowTransition", default=None
-    )
-    "EXPERIMENTAL: Funds-flow steps for this scenario step, in integer minor units or parameter references."
     payment: Optional["ScenePaymentEventInput"] = None
     "The simulated Payment lifecycle transition. Required when eventType is `payment`."
-
-
-class SceneFlowCurrencyInput(BaseModel):
-    """EXPERIMENTAL: The currency of a flow step."""
-
-    code: CurrencyCode
-    custom_currency_id: Optional[Any] = Field(alias="customCurrencyId", default=None)
-
-
-class SceneFlowEndpointInput(BaseModel):
-    """EXPERIMENTAL: An entity, or one named account inside an entity."""
-
-    account: Optional[Any] = None
-    "A named flow account. Required at both ends of a transfer within one entity; optional for transfers between entities."
-    entity: Any
-    "The entity key."
-
-
-class SceneFlowStepInput(BaseModel):
-    """EXPERIMENTAL: A transfer between entities or accounts within one entity."""
-
-    amount: str
-    "Nonnegative integer minor units or a scenario parameter reference."
-    currency: "SceneFlowCurrencyInput"
-    "The currency of the displayed amounts."
-    from_: "SceneFlowEndpointInput" = Field(alias="from")
-    "The source of a transfer."
-    to: "SceneFlowEndpointInput"
-    "The destination of a transfer."
-    type_: SceneFlowStepKind = Field(alias="type")
-    "The kind of step."
-
-
-class SceneFlowTransitionInput(BaseModel):
-    """EXPERIMENTAL: Display-only funds movement for a scenario step."""
-
-    steps: list["SceneFlowStepInput"]
-    "The flow steps, applied in order."
 
 
 class SceneInput(BaseModel):
@@ -942,6 +901,8 @@ class ScenePaymentInput(BaseModel):
     reference it by `ik`, so one simulated Payment has exactly one set of
     parameters."""
 
+    entity: Optional[Any] = None
+    "The external counterparty for all cash movements of this simulated Payment."
     ik: Any
     "The Idempotency Key of the simulated Payment. Unique within the Scene."
     parameters: Optional[Any] = None
@@ -1000,34 +961,30 @@ class SchemaExternalAccountMatchInput(BaseModel):
 
 
 class SchemaFlowAccountInput(BaseModel):
-    """EXPERIMENTAL: An existing account displayed under an entity."""
+    """EXPERIMENTAL: An exact cash account path. List each account that receives postings separately."""
 
     path: Any
     "The account path, with instance values or scenario parameter placeholders for templates."
 
 
 class SchemaFlowEntityInput(BaseModel):
-    """EXPERIMENTAL: An entity role, instantiated by scenario parameters."""
+    """EXPERIMENTAL: An external party in the flow."""
 
-    accounts: Optional[list["SchemaFlowAccountInput"]] = None
-    "The account paths to display for this entity."
-    identity_parameter: Optional[Any] = Field(alias="identityParameter", default=None)
-    "The scenario parameter identifying an instance, such as user_id for Alice."
     key: Any
-    "A stable key for the entity role."
+    "A stable key for the party."
     name: str
-    "The display name of the role or static entity."
-    relationship: Optional[SchemaFlowRelationship] = None
-    "Relationship to the ledger owner: senders appear left, receivers right. Required for every entity except the ledger entity."
+    "The display name of the party."
+    relationship: SchemaFlowRelationship
+    "Senders appear on the left and receivers on the right. Cash movement determines arrow direction."
 
 
 class SchemaFlowInput(BaseModel):
-    """EXPERIMENTAL: Entities in a schema flow."""
+    """EXPERIMENTAL: Cash accounts and parties in the schema flow."""
 
+    cash_accounts: list["SchemaFlowAccountInput"] = Field(alias="cashAccounts")
+    "The accounts used to calculate cash movement."
     entities: list["SchemaFlowEntityInput"]
-    "The entity roles and their associated accounts."
-    ledger_entity: Optional[Any] = Field(alias="ledgerEntity", default=None)
-    "EXPERIMENTAL: The entity whose ledger contains the chart of accounts."
+    "External parties around the Schema."
 
 
 class SchemaInput(BaseModel):
@@ -1040,7 +997,7 @@ class SchemaInput(BaseModel):
     )
     "The consistency configuration for this Schema."
     flow: Optional["SchemaFlowInput"] = None
-    "EXPERIMENTAL: Entities and account relationships for the optional schema flow."
+    "EXPERIMENTAL: Cash accounts and external parties for the optional schema flow."
     groups: Optional[list["GroupInput"]] = None
     "Any groups associated with this Schema."
     key: Any
@@ -1571,11 +1528,8 @@ PaymentMethodsFilterSet.model_rebuild()
 PaymentRouteMatchInput.model_rebuild()
 PaymentsFilterSet.model_rebuild()
 SceneEventInput.model_rebuild()
-SceneFlowStepInput.model_rebuild()
-SceneFlowTransitionInput.model_rebuild()
 SceneInput.model_rebuild()
 SchemaConditionInput.model_rebuild()
-SchemaFlowEntityInput.model_rebuild()
 SchemaFlowInput.model_rebuild()
 SchemaInput.model_rebuild()
 SchemaLedgerAccountInput.model_rebuild()

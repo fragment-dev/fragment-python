@@ -2956,6 +2956,17 @@ class Client(AsyncFragmentClient):
                     created
                   }
                 }
+                statementDescriptor
+                paymentRoute {
+                  id
+                  ik
+                  type
+                  typeVersion
+                  tags {
+                    key
+                    value
+                  }
+                }
               }
             }
             """)
@@ -2999,6 +3010,17 @@ class Client(AsyncFragmentClient):
                         amount
                         status
                         created
+                      }
+                    }
+                    statementDescriptor
+                    paymentRoute {
+                      id
+                      ik
+                      type
+                      typeVersion
+                      tags {
+                        key
+                        value
                       }
                     }
                   }

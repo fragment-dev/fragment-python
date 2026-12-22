@@ -45,6 +45,7 @@ class CurrencyCode(str, Enum):
     CDF = "CDF"
     CHF = "CHF"
     CLP = "CLP"
+    CNH = "CNH"
     CNY = "CNY"
     COP = "COP"
     CRC = "CRC"
@@ -347,10 +348,6 @@ class ReadBalancesConsistencyMode(str, Enum):
 class SceneEventType(str, Enum):
     entry = "entry"
     payment = "payment"
-
-
-class SceneFlowStepKind(str, Enum):
-    transfer = "transfer"
 
 
 class SchemaConsistencyMode(str, Enum):
