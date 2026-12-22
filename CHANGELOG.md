@@ -10,6 +10,26 @@ are not documented here.
 
 ## [Unreleased]
 
+## [2.2.0]
+
+### Added
+
+- `get_payment` and `list_payments` select `statement_descriptor` and
+  `payment_route`, sync and async.
+- `CurrencyCode.CNH`.
+
+### Changed
+
+- The experimental schema flow input types catch up with the Fragment API as
+  of 2026-12-22.
+
+### Removed
+
+- The experimental input types `SceneFlowCurrencyInput`,
+  `SceneFlowEndpointInput`, `SceneFlowStepInput` and
+  `SceneFlowTransitionInput`, and the enum `SceneFlowStepKind`. The Fragment
+  API stopped accepting them.
+
 ## [2.1.0]
 
 ### Added
