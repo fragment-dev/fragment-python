@@ -34,6 +34,10 @@ class ListPaymentsLedgerPaymentsNodes(BaseModel):
     created: Any
     refunded_amount: Any = Field(alias="refundedAmount")
     refunds: "ListPaymentsLedgerPaymentsNodesRefunds"
+    statement_descriptor: Optional[str] = Field(alias="statementDescriptor")
+    payment_route: Optional["ListPaymentsLedgerPaymentsNodesPaymentRoute"] = Field(
+        alias="paymentRoute"
+    )
 
 
 class ListPaymentsLedgerPaymentsNodesCurrency(BaseModel):
@@ -52,6 +56,19 @@ class ListPaymentsLedgerPaymentsNodesRefundsNodes(BaseModel):
     created: Any
 
 
+class ListPaymentsLedgerPaymentsNodesPaymentRoute(BaseModel):
+    id: str
+    ik: Any
+    type_: Any = Field(alias="type")
+    type_version: int = Field(alias="typeVersion")
+    tags: list["ListPaymentsLedgerPaymentsNodesPaymentRouteTags"]
+
+
+class ListPaymentsLedgerPaymentsNodesPaymentRouteTags(BaseModel):
+    key: Any
+    value: Any
+
+
 class ListPaymentsLedgerPaymentsPageInfo(BaseModel):
     has_next_page: bool = Field(alias="hasNextPage")
     end_cursor: Optional[str] = Field(alias="endCursor")
@@ -64,3 +81,4 @@ ListPaymentsLedger.model_rebuild()
 ListPaymentsLedgerPayments.model_rebuild()
 ListPaymentsLedgerPaymentsNodes.model_rebuild()
 ListPaymentsLedgerPaymentsNodesRefunds.model_rebuild()
+ListPaymentsLedgerPaymentsNodesPaymentRoute.model_rebuild()

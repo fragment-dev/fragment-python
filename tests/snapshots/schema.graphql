@@ -599,6 +599,7 @@ enum CurrencyCode {
   CDF
   CHF
   CLP
+  CNH
   CNY
   COP
   CRC
@@ -4154,6 +4155,11 @@ type Payment {
   """Parameters the Payment was created with."""
   parameters: JSON!
 
+  """
+  The Payment Route this Payment arrived on. Null on a Payment that did not arrive on a Payment Route.
+  """
+  paymentRoute: PaymentRoute
+
   """The payment network this Payment moves money over."""
   rail: PaymentRail!
 
@@ -4162,6 +4168,11 @@ type Payment {
 
   """The Payment's refunds, newest first."""
   refunds: PaymentRefundsConnection!
+
+  """
+  The statement descriptor reported by the payment provider. Null when unavailable.
+  """
+  statementDescriptor: String
 
   """The status of this Payment."""
   status: PaymentStatus!
@@ -4183,13 +4194,13 @@ type Payment {
 }
 
 """
-The payment provider created the payout and holds the money for it. The payout can still fail until it settles.
+The payment provider sent the payout to the bank. A `PaymentSettledEvent` follows at the same time.
 """
 type PaymentAchPayoutAcceptedEvent implements PaymentEvent {
   """The payout attempt."""
   attempt: PaymentAttempt!
 
-  """The status of the attempt after this event. Always `processing`."""
+  """The status of the attempt after this event. Always `succeeded`."""
   attemptStatus: PaymentAttemptStatus!
 
   """The ID of this Payment event."""
@@ -5191,9 +5202,9 @@ type PaymentSettledEvent implements PaymentEvent {
   id: ID!
 
   """
-  The `settled` Ledger Entry, or for a received Payment, the Payment Route's `unreconciled` Ledger Entry.
+  The `settled` Ledger Entry, or for a received Payment, the Payment Route's `unreconciled` Ledger Entry. `null` for a payout whose Payment Type defines no `settled` entry.
   """
-  ledgerEntry: LedgerEntry!
+  ledgerEntry: LedgerEntry
 
   """When this event occurred."""
   occurredAt: DateTime!
@@ -5746,19 +5757,21 @@ input SceneEntryInput {
 }
 
 input SceneEventInput {
-  """A free-text explanation of this scenario step."""
+  """
+  A description of the step. Flow verification flags missing or blank descriptions.
+  """
   description: String
+
+  """
+  The external counterparty to a cash movement. Set only on ordinary entry events. Payment events inherit it from the simulated Payment.
+  """
+  entity: SafeString
 
   """The simulated Ledger Entry. Required when eventType is `entry`."""
   entry: SceneEntryInput
 
   """The type of the Scene Event."""
   eventType: SceneEventType!
-
-  """
-  EXPERIMENTAL: Funds-flow steps for this scenario step, in integer minor units or parameter references.
-  """
-  flowTransition: SceneFlowTransitionInput
 
   """
   The simulated Payment lifecycle transition. Required when eventType is `payment`.
@@ -5773,55 +5786,6 @@ enum SceneEventType {
 
   """One lifecycle transition of a simulated Payment."""
   payment
-}
-
-"""EXPERIMENTAL: The currency of a flow step."""
-input SceneFlowCurrencyInput {
-  code: CurrencyCode!
-  customCurrencyId: SafeString
-}
-
-"""EXPERIMENTAL: An entity, or one named account inside an entity."""
-input SceneFlowEndpointInput {
-  """
-  A named flow account. Required at both ends of a transfer within one entity; optional for transfers between entities.
-  """
-  account: SafeString
-
-  """The entity key."""
-  entity: SafeString!
-}
-
-"""
-EXPERIMENTAL: A transfer between entities or accounts within one entity.
-"""
-input SceneFlowStepInput {
-  """Nonnegative integer minor units or a scenario parameter reference."""
-  amount: String!
-
-  """The currency of the displayed amounts."""
-  currency: SceneFlowCurrencyInput!
-
-  """The source of a transfer."""
-  from: SceneFlowEndpointInput!
-
-  """The destination of a transfer."""
-  to: SceneFlowEndpointInput!
-
-  """The kind of step."""
-  type: SceneFlowStepKind!
-}
-
-"""EXPERIMENTAL: The kind of a flow step."""
-enum SceneFlowStepKind {
-  """Moves funds between entities or accounts within one entity."""
-  transfer
-}
-
-"""EXPERIMENTAL: Display-only funds movement for a scenario step."""
-input SceneFlowTransitionInput {
-  """The flow steps, applied in order."""
-  steps: [SceneFlowStepInput!]!
 }
 
 input SceneInput {
@@ -5855,6 +5819,11 @@ reference it by `ik`, so one simulated Payment has exactly one set of
 parameters.
 """
 input ScenePaymentInput {
+  """
+  The external counterparty for all cash movements of this simulated Payment.
+  """
+  entity: SafeString
+
   """The Idempotency Key of the simulated Payment. Unique within the Scene."""
   ik: SafeString!
 
@@ -6082,7 +6051,9 @@ input SchemaExternalAccountMatchInput {
   linkType: LinkType
 }
 
-"""EXPERIMENTAL: An existing account displayed under an entity."""
+"""
+EXPERIMENTAL: An exact cash account path. List each account that receives postings separately.
+"""
 input SchemaFlowAccountInput {
   """
   The account path, with instance values or scenario parameter placeholders for templates.
@@ -6090,35 +6061,27 @@ input SchemaFlowAccountInput {
   path: ParameterizedString!
 }
 
-"""EXPERIMENTAL: An entity role, instantiated by scenario parameters."""
+"""EXPERIMENTAL: An external party in the flow."""
 input SchemaFlowEntityInput {
-  """The account paths to display for this entity."""
-  accounts: [SchemaFlowAccountInput!]
-
-  """
-  The scenario parameter identifying an instance, such as user_id for Alice.
-  """
-  identityParameter: SafeString
-
-  """A stable key for the entity role."""
+  """A stable key for the party."""
   key: SafeString!
 
-  """The display name of the role or static entity."""
+  """The display name of the party."""
   name: String!
 
   """
-  Relationship to the ledger owner: senders appear left, receivers right. Required for every entity except the ledger entity.
+  Senders appear on the left and receivers on the right. Cash movement determines arrow direction.
   """
-  relationship: SchemaFlowRelationship
+  relationship: SchemaFlowRelationship!
 }
 
-"""EXPERIMENTAL: Entities in a schema flow."""
+"""EXPERIMENTAL: Cash accounts and parties in the schema flow."""
 input SchemaFlowInput {
-  """The entity roles and their associated accounts."""
-  entities: [SchemaFlowEntityInput!]!
+  """The accounts used to calculate cash movement."""
+  cashAccounts: [SchemaFlowAccountInput!]!
 
-  """EXPERIMENTAL: The entity whose ledger contains the chart of accounts."""
-  ledgerEntity: SafeString
+  """External parties around the Schema."""
+  entities: [SchemaFlowEntityInput!]!
 }
 
 """EXPERIMENTAL: An entity relationship to the ledger owner."""
@@ -6136,7 +6099,7 @@ input SchemaInput {
   consistencyConfig: SchemaConsistencyConfigInput
 
   """
-  EXPERIMENTAL: Entities and account relationships for the optional schema flow.
+  EXPERIMENTAL: Cash accounts and external parties for the optional schema flow.
   """
   flow: SchemaFlowInput
 

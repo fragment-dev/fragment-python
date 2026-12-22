@@ -33,6 +33,10 @@ class GetPaymentPayment(BaseModel):
     created: Any
     refunded_amount: Any = Field(alias="refundedAmount")
     refunds: "GetPaymentPaymentRefunds"
+    statement_descriptor: Optional[str] = Field(alias="statementDescriptor")
+    payment_route: Optional["GetPaymentPaymentPaymentRoute"] = Field(
+        alias="paymentRoute"
+    )
 
 
 class GetPaymentPaymentCurrency(BaseModel):
@@ -53,6 +57,20 @@ class GetPaymentPaymentRefundsNodes(BaseModel):
     created: Any
 
 
+class GetPaymentPaymentPaymentRoute(BaseModel):
+    id: str
+    ik: Any
+    type_: Any = Field(alias="type")
+    type_version: int = Field(alias="typeVersion")
+    tags: list["GetPaymentPaymentPaymentRouteTags"]
+
+
+class GetPaymentPaymentPaymentRouteTags(BaseModel):
+    key: Any
+    value: Any
+
+
 GetPayment.model_rebuild()
 GetPaymentPayment.model_rebuild()
 GetPaymentPaymentRefunds.model_rebuild()
+GetPaymentPaymentPaymentRoute.model_rebuild()
