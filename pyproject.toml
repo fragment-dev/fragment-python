@@ -19,15 +19,15 @@ httpx2 = "^2.18.1"
 # Only `fragment-python-client-codegen` needs these. They stay out of the
 # default install because ariadne-codegen depends on httpx.
 ariadne-codegen = { version = "^0.17.2", optional = true }
-graphql-core = { version = "^3.2.3", optional = true }
+graphql-core = { version = "^3.2.12", optional = true }
 click = { version = "^8.1.7", optional = true }
 
 [tool.poetry.extras]
 codegen = ["ariadne-codegen", "graphql-core", "click"]
 
 [tool.poetry.group.dev.dependencies]
-pylint = "^3.2.6"
-black = "^26.3.1"
+pylint = "^4.0.9"
+black = "^26.10.1"
 isort = "^5.13.2"
 mypy = "^1.11.2"
 pytest = "^9.0.3"
